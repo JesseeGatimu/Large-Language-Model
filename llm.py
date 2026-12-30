@@ -57,3 +57,42 @@ re_text=tokenizer.decode(ids)
 print(re_text)
 #When the tokenizer encounter a new word that is not in the vocabulary we get an error 
 # we will add a special context tokens to solve this problem
+all_tokens=sorted(list(set(preprocessed)))
+all_tokens.extend(["<|endoftext|>","<|unk|>"])
+vocab={token:integer for integer,token in enumerate(all_tokens)}
+#The length will be 1132 compared to the initial 1130 because we have added two extra tokens
+print(len(vocab))
+#Let us print the last five enntries to check
+for i,item in enumerate(list(vocab.items())[-5:]):
+   print(item)
+
+#Now let us build a tokenizer that is able to handle the unknowns workds
+
+class SimpleTokenizerV2:
+    def __init__(self,vocab):
+        self.str_to_int=vocab
+        self.int_to_str={i:s for s,i in vocab.items()}
+
+    def encode(self,text):
+        preprocessed = re.split(r'([,.:;?_!"()\']|--|\s)', text)
+        preprocessed=[item.strip() for item in preprocessed if item.strip()]
+        preprocessed=[item if item in self.str_to_int 
+                      else "<|unk|>" for item in preprocessed]
+        ids=[self.str_to_int[s] for s in preprocessed]
+        return ids
+
+    def decode(self,ids):
+        text=" ".join([self.int_to_str[i] for i in ids])
+        text = re.sub(r'\s+([,.?!"()])', r'\1', text)
+        return text
+
+text1="Hello, do you like tea?"
+text2="I really like a certain girl."
+text="<|endoftext|>".join((text1,text2))
+print(text)
+#Let us test our encode for our tokenizer SimpleTokenizerV2
+tokenizer=SimpleTokenizerV2(vocab)
+ids=tokenizer.encode(text)
+print(ids)
+#Now let us test oour decoder
+print(tokenizer.decode(ids))
